@@ -7,3 +7,6 @@ data/raw/*
 !data/raw/.gitkeep
 outputs/*
 !outputs/.gitkeep
+
+# Keep source CSVs out of Git unless redistribution is explicitly approved
+raw/*.csv
