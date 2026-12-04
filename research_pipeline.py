@@ -229,6 +229,6 @@ def run(data_dir,out):
 
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
-    parser.add_argument("--data-dir",type=Path,default=Path("raw"))
+    parser.add_argument("--data-dir",type=Path,default=Path("data/raw"))
     parser.add_argument("--output-dir",type=Path,default=Path("outputs"))
     args=parser.parse_args(); run(args.data_dir,args.output_dir)
