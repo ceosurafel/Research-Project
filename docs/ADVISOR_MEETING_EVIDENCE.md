@@ -8,13 +8,13 @@ Use this register to prepare evidence for Dr. Wudneh. Link each item to a commit
 | Literature search and synthesis | docs/LITERATURE_REVIEW.md and literature matrix | Missing |
 | Source provenance and data inventory | data/README.md and provenance manifest | Missing; raw files not committed |
 | Data dictionary | docs/DATA_DICTIONARY.md | Added |
-| Data quality audit | reports/data_quality.* | Not generated |
-| EDA tables and figures | reports/eda/ | Not generated |
+| Data quality audit | outputs/data_quality_report.json | Generator implemented; not run (raw data unavailable) |
+| EDA tables and figures | outputs/eda/ | Generator implemented; not run (raw data unavailable) |
 | Methodology and forecasting protocol | docs/EXPERIMENT_PROTOCOL.md | Added |
-| Model parameters and convergence | reports/model_diagnostics.* | Not generated |
-| Test forecasts and metrics | reports/predictions.* and reports/metrics.* | Not generated |
+| Model parameters and convergence | outputs/run_manifest.json and model diagnostics | Pipeline records split boundaries and failures; complete diagnostics review outstanding |
+| Test forecasts and metrics | outputs/predictions.csv and outputs/metrics.csv | Output generation implemented; no empirical run yet |
 | Reproducible experiment log | reports/run_manifest.* | Not generated |
-| Working software demo | app/ or documented CLI | Not present in repository tree |
+| Reproducible experiment CLI | research_pipeline.py | Implemented; requires local execution and verification |
 | Thesis chapters | thesis/ | Not present |
 | Advisor progress summary | docs/ADVISOR_PROGRESS_REPORT.md | Existing; preliminary claims require rerun |
 
