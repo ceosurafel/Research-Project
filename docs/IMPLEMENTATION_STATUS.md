@@ -11,10 +11,10 @@
 - A research foundation draft.
 
 ## Not yet verified
-The five raw Stooq CSV files are not present in the repository. No empirical data-quality count, EDA finding, model result, or final comparison is therefore claimed. The code has been committed but has not been executed against the group's source files in this environment. Run tests and the complete pipeline locally, inspect model failures and data flags, and independently review forecast alignment before marking empirical stages complete.
+The five raw Stooq CSV files are now present under raw/ (2,723 rows each). Independent structural inspection found no missing values, duplicate/invalid dates, non-positive OHLCV values, OHLC containment violations, or unsorted rows. Fractional volume values occur in AAPL, GOOGL, and MSFT and need source-methodology clarification. No empirical data-quality count, EDA finding, model result, or final comparison is therefore claimed. The code has been committed but has not been executed against the group's source files in this environment. Run tests and the complete pipeline locally, inspect model failures and data flags, and independently review forecast alignment before marking empirical stages complete.
 
 ## Next actions
-1. Add the five source CSVs locally under data/raw.
+1. Run the pipeline with --data-dir raw; the default input directory is now raw/.
 2. Install dependencies in a clean Python 3.11 environment.
 3. Run python -m pytest -q.
 4. Run python research_pipeline.py --data-dir data/raw --output-dir outputs.
