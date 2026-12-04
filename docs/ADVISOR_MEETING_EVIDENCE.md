@@ -6,9 +6,9 @@ Use this register to prepare evidence for Dr. Wudneh. Link each item to a commit
 |---|---|---|
 | Approved title, problem, objectives, questions | docs/RESEARCH_FOUNDATION.md | Missing |
 | Literature search and synthesis | docs/LITERATURE_REVIEW.md and literature matrix | Missing |
-| Source provenance and data inventory | data/README.md and provenance manifest | Missing; raw files not committed |
+| Source provenance and data inventory | data/README.md and provenance manifest | Five source CSVs present under raw/; source provenance and redistribution review outstanding |
 | Data dictionary | docs/DATA_DICTIONARY.md | Added |
-| Data quality audit | outputs/data_quality_report.json | Generator implemented; not run (raw data unavailable) |
+| Data quality audit | outputs/data_quality_report.json | Generator implemented; source data now available; generated report still pending |
 | EDA tables and figures | outputs/eda/ | Generator implemented; not run (raw data unavailable) |
 | Methodology and forecasting protocol | docs/EXPERIMENT_PROTOCOL.md | Added |
 | Model parameters and convergence | outputs/run_manifest.json and model diagnostics | Pipeline records split boundaries and failures; complete diagnostics review outstanding |
