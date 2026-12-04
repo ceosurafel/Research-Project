@@ -50,6 +50,8 @@ def load_and_audit(data_dir: Path):
             "nonpositive_prices": {c:int((frame[c] <= 0).sum()) for c in ("open","high","low","close")},
             "nonpositive_volume": int((frame.volume <= 0).sum()),
             "high_below_low": int((frame.high < frame.low).sum()),
+            "ohlc_consistency_violations": int(((frame.high < frame[["open","close"]].max(axis=1)) | (frame.low > frame[["open","close"]].min(axis=1))).sum()),
+            "fractional_volume_rows": int(((frame.volume % 1) != 0).sum()),
         }
         frames.append(frame.dropna(subset=list(REQUIRED)).sort_values("date"))
     if len(frames) != 5: raise ValueError("All five valid ticker CSVs are required; inspect the audit issues.")
@@ -82,14 +84,15 @@ def engineer_features(data):
     return d
 
 def chronological_split(frame):
-    d = frame.sort_values("date").reset_index(drop=True)
+    # Split by TARGET date, not forecast-origin date, to prevent boundary leakage.
+    d = frame.dropna(subset=["target_date"]).sort_values("target_date").reset_index(drop=True)
     n=len(d); a=int(n*.70); b=int(n*.85)
     if a < 30 or b <= a or b >= n: raise ValueError("Insufficient observations for chronological 70/15/15 split.")
     tr, va, te = d.iloc[:a], d.iloc[a:b], d.iloc[b:]
     info={"rows":n,"train_rows":len(tr),"validation_rows":len(va),"test_rows":len(te),
-          "train_start":str(tr.date.min().date()),"train_end":str(tr.date.max().date()),
-          "validation_start":str(va.date.min().date()),"validation_end":str(va.date.max().date()),
-          "test_start":str(te.date.min().date()),"test_end":str(te.date.max().date())}
+          "train_target_start":str(tr.target_date.min().date()),"train_target_end":str(tr.target_date.max().date()),
+          "validation_target_start":str(va.target_date.min().date()),"validation_target_end":str(va.target_date.max().date()),
+          "test_target_start":str(te.target_date.min().date()),"test_target_end":str(te.target_date.max().date())}
     return tr,va,te,info
 
 def qlike(actual, forecast):
@@ -151,13 +154,16 @@ def run_ticker(frame,ticker):
             try:
                 series=tr.log_volume.dropna()
                 d=0 if adfuller(series,autolag="AIC")[1] < .05 else 1
-                history=list(series); model=ARIMA(history,order=(1,d,1)).fit()
-                forecast=[]
-                for observed in te.log_volume.dropna():
-                    forecast.append(float(model.forecast(1).iloc[0]))
-                    history.append(float(observed)); model=ARIMA(history,order=(1,d,1)).fit()
-                p=np.maximum(np.expm1(forecast),0); y_ar=np.expm1(te.dropna(subset=[target_col])[target_col].to_numpy())
                 rows=te.dropna(subset=[target_col])
+                # Rolling one-step forecasts: initialize with observations through
+                # the first test forecast origin, then append each newly observed target.
+                history=list(frame.loc[frame.date <= rows.iloc[0].date,"log_volume"].dropna())
+                forecast=[]
+                for _,r in rows.iterrows():
+                    model=ARIMA(history,order=(1,d,1)).fit()
+                    forecast.append(float(model.forecast(1).iloc[0]))
+                    history.append(float(r[target_col]))
+                p=np.maximum(np.expm1(forecast),0); y_ar=np.expm1(rows[target_col].to_numpy())
                 preds += _records(ticker,target,"arima_1_d_1",rows,y_ar,p)
                 metrics.append(_score(ticker,target,"arima_1_d_1",y_ar,p))
             except Exception as e:
@@ -165,12 +171,15 @@ def run_ticker(frame,ticker):
         else:
             try:
                 from arch import arch_model
-                history=(tr.log_return.dropna()*100).tolist(); rows=te.dropna(subset=[target_col,"log_return"])
+                rows=te.dropna(subset=[target_col,"log_return"])
+                history=(frame.loc[frame.date <= rows.iloc[0].date,"log_return"].dropna()*100).tolist()
+                return_by_date=frame.set_index("date").log_return
                 forecasts=[]
-                for observed in (rows.log_return*100).to_numpy():
+                for _,r in rows.iterrows():
                     fit=arch_model(history,mean="Constant",vol="GARCH",p=1,q=1,dist="normal",rescale=False).fit(disp="off")
                     forecasts.append(max(float(fit.forecast(horizon=1,reindex=False).variance.iloc[-1,0])/10000,1e-12))
-                    history.append(float(observed))
+                    next_return=return_by_date.get(pd.Timestamp(r.target_date),np.nan)
+                    if pd.notna(next_return): history.append(float(next_return)*100)
                 y_g=rows[target_col].to_numpy(); p=np.asarray(forecasts)
                 preds += _records(ticker,target,"garch_1_1",rows,y_g,p)
                 metrics.append(_score(ticker,target,"garch_1_1",y_g,p))
@@ -218,6 +227,6 @@ def run(data_dir,out):
 
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
-    parser.add_argument("--data-dir",type=Path,default=Path("data/raw"))
+    parser.add_argument("--data-dir",type=Path,default=Path("raw"))
     parser.add_argument("--output-dir",type=Path,default=Path("outputs"))
     args=parser.parse_args(); run(args.data_dir,args.output_dir)
