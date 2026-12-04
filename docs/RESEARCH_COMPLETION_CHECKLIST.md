@@ -13,7 +13,7 @@ This is the working record of academic and technical completion. A task is not c
 - **Blocked** — requires a decision, source file, permission, or advisor input.
 - **Complete** — evidence is committed and the group has checked it.
 
-> Status update (2026-12-04): a first reproducible Python pipeline and unit-test suite are now committed. The five raw CSVs are still absent, and the pipeline has not been executed against the group's source data. Therefore generated empirical findings, metrics, and figures remain unverified.
+> Status update (2026-12-04): a first reproducible Python pipeline and unit-test suite are now committed. The five raw CSVs are present in raw/ (2,723 rows each; 13,615 total). Independent structural checks found zero missing values, duplicate/invalid dates, non-positive values, OHLC containment violations, or out-of-order rows. Fractional volume values occur in AAPL (2,664 rows), GOOGL (2,683), and MSFT (2,237) and require source-methodology review. End-to-end pipeline execution remains outstanding. Therefore generated empirical findings, metrics, and figures remain unverified.
 
 ## Stage 1 — Research foundation
 | Task | Status | Required evidence / acceptance criterion |
@@ -34,7 +34,7 @@ Documented scope: Stooq daily OHLCV for AAPL, AMZN, GOOGL, MSFT, NVDA; observed 
 
 | Task | Status | Required evidence / acceptance criterion |
 |---|---|---|
-| Preserve original source files | Blocked | Exact five CSVs stored privately or in approved data location |
+| Preserve original source files | In progress | Five source CSVs committed under raw/; confirm source redistribution terms |
 | Record source URL, retrieval date, file hashes | In progress | Data provenance manifest |
 | Confirm redistribution permission | Blocked | Terms review; do not publish raw data without permission |
 | Validate ticker, schema, column types | Needs verification | Automated schema report |
