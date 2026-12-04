@@ -21,7 +21,8 @@ def test_rolling_features_use_only_prior_observations():
 
 def test_split_is_ordered_70_15_15():
     tr,va,te,b=chronological_split(sample())
-    assert tr.date.max()<va.date.min()<te.date.min()
+    assert tr.target_date.max()<va.target_date.min()<te.target_date.min()
+    assert d.target_date.notna().sum()==len(tr)+len(va)+len(te)
     assert (b["train_rows"],b["validation_rows"],b["test_rows"])==(84,18,18)
 
 def test_qlike_is_finite_and_protects_zero():
