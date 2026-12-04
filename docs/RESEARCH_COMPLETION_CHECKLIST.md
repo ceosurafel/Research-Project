@@ -13,7 +13,7 @@ This is the working record of academic and technical completion. A task is not c
 - **Blocked** — requires a decision, source file, permission, or advisor input.
 - **Complete** — evidence is committed and the group has checked it.
 
-> Initial status is deliberately conservative. The repository currently contains a README and an advisor progress report. It does not yet contain raw datasets, experiment source code, generated results, figures, tests, or thesis chapters. Do not mark these items complete until evidence is added.
+> Status update (2026-12-04): a first reproducible Python pipeline and unit-test suite are now committed. The five raw CSVs are still absent, and the pipeline has not been executed against the group's source data. Therefore generated empirical findings, metrics, and figures remain unverified.
 
 ## Stage 1 — Research foundation
 | Task | Status | Required evidence / acceptance criterion |
@@ -118,17 +118,17 @@ For every model and ticker: fit on training only; tune on validation only; keep 
 ## Stage 7 — Software and reproducibility
 | Task | Status | Required evidence |
 |---|---|---|
-| Commit source code and dependency specification | Not started | Clean-installable project structure |
-| Implement data loading and validation | Not started | Reusable tested functions |
-| Implement preparation and feature engineering | Not started | Deterministic pipeline |
-| Implement EDA outputs | Not started | Generated figures and tables |
-| Implement six model configurations | Not started | Runnable experiment pipeline |
-| Save predictions and metric outputs | Not started | Versioned output schema |
+| Commit source code and dependency specification | In progress | research_pipeline.py and requirements.txt committed; clean installation still to be tested |
+| Implement data loading and validation | In progress | CSV loader, schema checks, hashes, missing/duplicate/invalid checks committed; needs execution on raw files |
+| Implement preparation and feature engineering | In progress | Returns, squared returns, log volume, lagged and rolling features committed; needs data-level verification |
+| Implement EDA outputs | In progress | Descriptive statistics, correlations, ADF diagnostics, and chart generation committed; artifacts not yet generated |
+| Implement six model configurations | In progress | Six model configurations committed; fit/convergence and forecast alignment require local verification |
+| Save predictions and metric outputs | In progress | CSV output generation for predictions and MAE/RMSE/QLIKE committed; no actual outputs until source data run |
 | Build and verify research interface | Not started | Local end-to-end browser test |
 | Add error handling and logging | Not started | Clear failures; no silent omissions |
-| Add automated tests | Not started | Test suite and test report |
+| Add automated tests | In progress | tests/test_research_pipeline.py committed; execution result not yet available |
 | Reconcile interface with experiment outputs | Not started | Reconciliation test |
-| Document clean setup and run commands | Not started | Tested Windows instructions |
+| Document clean setup and run commands | In progress | Python 3.11 setup and CLI commands documented; clean-install verification pending |
 
 ## Stage 8 — Final academic document
 | Task | Status | Required evidence |
