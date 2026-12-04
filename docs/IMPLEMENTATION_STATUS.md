@@ -17,7 +17,7 @@ The five raw Stooq CSV files are now present under raw/ (2,723 rows each). Indep
 1. Run the pipeline with --data-dir raw; the default input directory is now raw/.
 2. Install dependencies in a clean Python 3.11 environment.
 3. Run python -m pytest -q.
-4. Run python research_pipeline.py --data-dir data/raw --output-dir outputs.
+4. Run python research_pipeline.py --data-dir raw --output-dir outputs.
 5. Review every quality flag and investigate unusual observations without automatic outlier deletion.
 6. Verify model diagnostics and forecasts; document failures rather than hiding them.
 7. Complete the literature matrix and evidence-based EDA interpretation.
