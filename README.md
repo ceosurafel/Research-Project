@@ -7,7 +7,7 @@
 Companies: Apple (AAPL), Amazon (AMZN), Alphabet (GOOGL), Microsoft (MSFT), and NVIDIA (NVDA). Source: daily OHLCV data downloaded from Stooq.
 
 ## Data
-Place AAPL.csv, AMZN.csv, GOOGL.csv, MSFT.csv, and NVDA.csv in data/raw/. Expected fields: Date, Open, High, Low, Close, Volume. See data/README.md. Raw data are excluded from Git until redistribution rights are confirmed. Previously reported row counts and dates are provisional until freshly audited.
+Place AAPL.csv, AMZN.csv, GOOGL.csv, MSFT.csv, and NVDA.csv in raw/. Expected fields: Date, Open, High, Low, Close, Volume. See data/README.md. Raw data are excluded from Git until redistribution rights are confirmed. Previously reported row counts and dates are provisional until freshly audited.
 
 ## Windows setup (PowerShell)
     py -3.11 -m venv .venv
