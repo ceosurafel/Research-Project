@@ -52,6 +52,8 @@ def load_and_audit(data_dir: Path):
             "high_below_low": int((frame.high < frame.low).sum()),
             "ohlc_consistency_violations": int(((frame.high < frame[["open","close"]].max(axis=1)) | (frame.low > frame[["open","close"]].min(axis=1))).sum()),
             "fractional_volume_rows": int(((frame.volume % 1) != 0).sum()),
+            "ohlc_consistency_violations": int(((frame.high < frame[["open","close"]].max(axis=1)) | (frame.low > frame[["open","close"]].min(axis=1))).sum()),
+            "fractional_volume_rows": int(((frame.volume % 1) != 0).sum()),
         }
         frames.append(frame.dropna(subset=list(REQUIRED)).sort_values("date"))
     if len(frames) != 5: raise ValueError("All five valid ticker CSVs are required; inspect the audit issues.")
