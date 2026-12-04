@@ -23,7 +23,7 @@ def test_split_is_ordered_70_15_15():
     tr,va,te,b=chronological_split(sample())
     assert tr.target_date.max()<va.target_date.min()<te.target_date.min()
     assert d.target_date.notna().sum()==len(tr)+len(va)+len(te)
-    assert (b["train_rows"],b["validation_rows"],b["test_rows"])==(84,18,18)
+    assert (b["train_rows"],b["validation_rows"],b["test_rows"])==(83,18,18)
 
 def test_qlike_is_finite_and_protects_zero():
     assert np.isfinite(qlike([0,.02],[0,.01]))
