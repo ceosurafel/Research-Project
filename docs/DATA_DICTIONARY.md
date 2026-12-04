@@ -1,19 +1,36 @@
-# Data Dictionary
+# Data dictionary
 
-## Raw daily OHLCV fields
-| Field | Type / unit | Meaning | Validation |
-|---|---|---|---|
-| ticker | string | AAPL, AMZN, GOOGL, MSFT, NVDA | Must be one of the study symbols |
-| date | date | Trading session date | Parseable; unique within ticker; chronological |
-| open | numeric, USD/share | Opening price | Positive and finite |
-| high | numeric, USD/share | Session high | Positive and >= open, low, close |
-| low | numeric, USD/share | Session low | Positive and <= open, high, close |
-| close | numeric, USD/share | Closing price | Positive and finite |
-| volume | numeric, shares | Shares traded in session | Non-negative/positive policy stated and checked |
+This document explains the fields in the supplied stock files and the variables planned for the analysis.
 
-The documented source is Stooq daily historical data. Confirm exact CSV headers and units against downloaded files before finalizing import mapping. The source snapshot is documented as not containing Adjusted Close.
+## Fields in the original CSV files
 
-## Company mapping
+| Field | Meaning | Unit or format |
+|---|---|---|
+| Date | Trading session date | Date |
+| Open | First reported price for the session | USD per share |
+| High | Highest reported price for the session | USD per share |
+| Low | Lowest reported price for the session | USD per share |
+| Close | Last reported price for the session | USD per share |
+| Volume | Reported trading volume | Source-reported volume |
+
+The ticker is identified by the file name: AAPL, AMZN, GOOGL, MSFT or NVDA.
+
+## Variables planned for analysis
+
+| Variable | How it is calculated | Why it is used |
+|---|---|---|
+| Daily log return | ln(Close today / Close previous session) | Measures the daily price change |
+| Absolute return | Absolute value of the daily log return | Measures the size of the price movement |
+| Squared return | Daily log return squared | Provides a noisy proxy for return variance |
+| Log volume | ln(1 + Volume) | Reduces the scale of volume for model fitting |
+| 20-session rolling volatility | Standard deviation of the previous 20 daily returns, multiplied by √252 | Summarises recent annualised return variability |
+| Lagged volume | Earlier session's volume | Provides historical information for forecasting |
+| Rolling volume average | Average volume over the previous 5 or 20 sessions | Summarises recent trading activity |
+
+The first return for each company cannot be calculated because there is no previous session in the file. Rolling measures also need enough earlier observations before they can be calculated.
+
+## Company names
+
 | Ticker | Company |
 |---|---|
 | AAPL | Apple |
@@ -22,20 +39,8 @@ The documented source is Stooq daily historical data. Confirm exact CSV headers 
 | MSFT | Microsoft |
 | NVDA | NVIDIA |
 
-## Derived variables
-| Variable | Definition | Notes |
-|---|---|---|
-| log_return | ln(close_t / close_t-1) | First row per ticker undefined; not dividend adjusted |
-| abs_return | abs(log_return) | Magnitude of daily price movement |
-| squared_return | log_return² | Noisy proxy for return variance |
-| log_volume | ln(1 + volume) | Modeling transform; inverse with exp(x)-1 |
-| range_ratio | (high - low) / close | Intraday range scaled by close |
-| rolling_volatility_20 | sqrt(252) × rolling standard deviation of 20 daily log returns | Trailing window; annualized |
-| lagged_volume_k | volume shifted by k sessions | No future observations |
-| rolling_volume_mean_k | Trailing mean over k sessions | Only observations up to forecast origin |
+## Data limitations to keep in mind
 
-## Data caveats
-- Reported row counts and date range require a fresh audit against the actual files.
-- Without Adjusted Close, returns are not dividend-adjusted total returns.
-- Do not silently remove outliers. Flag, investigate, document, and justify treatment.
-- Do not redistribute raw source files publicly until source terms have been reviewed.
+The supplied files do not include Adjusted Close. Returns calculated from Close are therefore not dividend-adjusted total returns. Some volume entries in AAPL, GOOGL and MSFT contain decimal fractions; the group needs to confirm the source convention before treating them as whole-share counts.
+
+Unusual observations should be investigated and documented. They should not be removed automatically just because they look extreme.
