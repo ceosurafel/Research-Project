@@ -174,7 +174,12 @@ def run_ticker(frame,ticker):
                     if fitted is None or i % refit_interval == 0:
                         fitted=ARIMA(history,order=(1,d,1)).fit()
                     forecast.append(float(np.asarray(fitted.forecast(1))[0]))
-                    history.append(float(r[target_col]))
+                    observed_target=float(r[target_col])
+                    history.append(observed_target)
+                    # Advance the ARIMA state with the newly observed target.
+                    # Without this update, repeated calls to forecast(1) would
+                    # keep forecasting from the same stale model endpoint.
+                    fitted=fitted.append([observed_target],refit=False)
                 p=np.maximum(np.expm1(forecast),0); y_ar=np.expm1(rows[target_col].to_numpy())
                 preds += _records(ticker,target,"arima_1_d_1",rows,y_ar,p)
                 metrics.append(_score(ticker,target,"arima_1_d_1",y_ar,p))
