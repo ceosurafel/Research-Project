@@ -52,9 +52,14 @@ def load_and_audit(data_dir: Path):
             "high_below_low": int((frame.high < frame.low).sum()),
             "ohlc_consistency_violations": int(((frame.high < frame[["open","close"]].max(axis=1)) | (frame.low > frame[["open","close"]].min(axis=1))).sum()),
             "fractional_volume_rows": int(((frame.volume % 1) != 0).sum()),
-            "ohlc_consistency_violations": int(((frame.high < frame[["open","close"]].max(axis=1)) | (frame.low > frame[["open","close"]].min(axis=1))).sum()),
-            "fractional_volume_rows": int(((frame.volume % 1) != 0).sum()),
+            "out_of_order_rows": int((frame.date.dropna().diff() < pd.Timedelta(0)).sum()),
+            "rows_dropped_for_missing_required_fields": int(frame[list(REQUIRED)].isna().any(axis=1).sum()),
+            "date_min": str(frame.date.min().date()) if frame.date.notna().any() else None,
+            "date_max": str(frame.date.max().date()) if frame.date.notna().any() else None,
         }
+        missing_rows = int(frame[list(REQUIRED)].isna().any(axis=1).sum())
+        if missing_rows:
+            audit["issues"].append(f"{ticker}: {missing_rows} rows with missing/invalid required fields excluded.")
         frames.append(frame.dropna(subset=list(REQUIRED)).sort_values("date"))
     if len(frames) != 5: raise ValueError("All five valid ticker CSVs are required; inspect the audit issues.")
     data = pd.concat(frames, ignore_index=True).sort_values(["ticker","date"])
@@ -98,9 +103,11 @@ def chronological_split(frame):
     return tr,va,te,info
 
 def qlike(actual, forecast):
+    """Patton-style QLIKE: y/f - log(y/f) - 1; lower is better."""
     y=np.maximum(np.asarray(actual,dtype=float),1e-12)
     f=np.maximum(np.asarray(forecast,dtype=float),1e-12)
-    return float(np.mean(np.log(f)+y/f))
+    ratio=y/f
+    return float(np.mean(ratio-np.log(ratio)-1.0))
 
 def _features(frame,target):
     p="log_volume" if target=="volume" else "squared_return"
@@ -160,10 +167,13 @@ def run_ticker(frame,ticker):
                 # Rolling one-step forecasts: initialize with observations through
                 # the first test forecast origin, then append each newly observed target.
                 history=list(frame.loc[frame.date <= rows.iloc[0].date,"log_volume"].dropna())
-                forecast=[]
-                for _,r in rows.iterrows():
-                    model=ARIMA(history,order=(1,d,1)).fit()
-                    forecast.append(float(model.forecast(1).iloc[0]))
+                forecast=[]; fitted=None; refit_interval=20
+                for i,(_,r) in enumerate(rows.iterrows()):
+                    # Re-estimate every 20 test sessions using only information
+                    # available at the forecast origin.
+                    if fitted is None or i % refit_interval == 0:
+                        fitted=ARIMA(history,order=(1,d,1)).fit()
+                    forecast.append(float(np.asarray(fitted.forecast(1))[0]))
                     history.append(float(r[target_col]))
                 p=np.maximum(np.expm1(forecast),0); y_ar=np.expm1(rows[target_col].to_numpy())
                 preds += _records(ticker,target,"arima_1_d_1",rows,y_ar,p)
@@ -176,12 +186,23 @@ def run_ticker(frame,ticker):
                 rows=te.dropna(subset=[target_col,"log_return"])
                 history=(frame.loc[frame.date <= rows.iloc[0].date,"log_return"].dropna()*100).tolist()
                 return_by_date=frame.set_index("date").log_return
-                forecasts=[]
-                for _,r in rows.iterrows():
-                    fit=arch_model(history,mean="Constant",vol="GARCH",p=1,q=1,dist="normal",rescale=False).fit(disp="off")
-                    forecasts.append(max(float(fit.forecast(horizon=1,reindex=False).variance.iloc[-1,0])/10000,1e-12))
+                forecasts=[]; fit=None; variance_state=None; refit_interval=20
+                for i,(_,r) in enumerate(rows.iterrows()):
+                    # Refit every 20 sessions; between refits update the GARCH
+                    # recursion only after the next return has become observable.
+                    if fit is None or i % refit_interval == 0:
+                        fit=arch_model(history,mean="Constant",vol="GARCH",p=1,q=1,dist="normal",rescale=False).fit(disp="off")
+                        params=fit.params
+                        mu=float(params["mu"]); omega=float(params["omega"])
+                        alpha=float(params["alpha[1]"]); beta=float(params["beta[1]"])
+                        variance_state=float(fit.conditional_volatility.iloc[-1]**2)
+                    innovation=float(history[-1])-mu
+                    next_variance=max(omega+alpha*innovation**2+beta*variance_state,1e-12)
+                    forecasts.append(next_variance/10000)
                     next_return=return_by_date.get(pd.Timestamp(r.target_date),np.nan)
-                    if pd.notna(next_return): history.append(float(next_return)*100)
+                    if pd.notna(next_return):
+                        history.append(float(next_return)*100)
+                        variance_state=next_variance
                 y_g=rows[target_col].to_numpy(); p=np.asarray(forecasts)
                 preds += _records(ticker,target,"garch_1_1",rows,y_g,p)
                 metrics.append(_score(ticker,target,"garch_1_1",y_g,p))
@@ -209,6 +230,33 @@ def make_eda(data,out):
             fig,ax=plt.subplots(figsize=(10,4)); ax.plot(g.date,g[col],lw=.8); ax.set(title=f"{ticker}: {label}",xlabel="Date",ylabel=label); fig.tight_layout(); fig.savefig(folder/f"{ticker}_{name}.png",dpi=140); plt.close(fig)
         fig,ax=plt.subplots(figsize=(7,4)); ax.hist(g.log_return.dropna(),bins=60); ax.set(title=f"{ticker}: daily log-return distribution",xlabel="Log return",ylabel="Frequency"); fig.tight_layout(); fig.savefig(folder/f"{ticker}_return_distribution.png",dpi=140); plt.close(fig)
 
+def make_prediction_diagnostics(predictions,out):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    if predictions.empty:
+        return
+    folder=out/"forecast_diagnostics"; folder.mkdir(parents=True,exist_ok=True)
+    p=predictions.copy()
+    p["error"]=p["actual"]-p["forecast"]
+    p["absolute_error"]=p["error"].abs()
+    p["squared_error"]=p["error"]**2
+    p.groupby(["ticker","target","model"]).agg(
+        observations=("error","size"),mean_error=("error","mean"),
+        mae=("absolute_error","mean"),
+        rmse=("squared_error",lambda x:float(np.sqrt(x.mean()))),
+        p95_absolute_error=("absolute_error",lambda x:float(x.quantile(.95))),
+        maximum_absolute_error=("absolute_error","max")
+    ).reset_index().to_csv(out/"error_analysis.csv",index=False)
+    for (ticker,target,model),g in p.groupby(["ticker","target","model"]):
+        g=g.sort_values("target_date")
+        fig,ax=plt.subplots(figsize=(10,4))
+        ax.plot(pd.to_datetime(g.target_date),g.actual,label="Actual",lw=.8)
+        ax.plot(pd.to_datetime(g.target_date),g.forecast,label="Forecast",lw=.8)
+        ax.set(title=f"{ticker} — {target} — {model}",xlabel="Target date",ylabel=target)
+        ax.legend(); fig.tight_layout()
+        fig.savefig(folder/f"{ticker}_{target}_{model}.png",dpi=140); plt.close(fig)
+
 def run(data_dir,out):
     out.mkdir(parents=True,exist_ok=True); logging.basicConfig(level=logging.INFO)
     raw,audit=load_and_audit(data_dir)
@@ -219,10 +267,14 @@ def run(data_dir,out):
     predictions,metrics,splits=[],[],{}
     for ticker,g in features.groupby("ticker"):
         p,m,b=run_ticker(g,ticker); predictions+=p; metrics+=m; splits[ticker]=b
-    pd.DataFrame(predictions).to_csv(out/"predictions.csv",index=False)
-    pd.DataFrame(metrics).to_csv(out/"metrics.csv",index=False)
+    prediction_frame=pd.DataFrame(predictions)
+    metric_frame=pd.DataFrame(metrics)
+    prediction_frame.to_csv(out/"predictions.csv",index=False)
+    metric_frame.sort_values(["target","ticker","mae"]).to_csv(out/"metrics.csv",index=False)
+    make_prediction_diagnostics(prediction_frame,out)
     manifest={"python":platform.python_version(),"platform":platform.platform(),"tickers":TICKERS,
-      "forecast_horizon":"one trading session","split":"chronological 70/15/15","seed":42,"splits":splits,
+      "forecast_horizon":"one trading session","split":"chronological 70/15/15","seed":42,
+      "rolling_refit_interval_sessions":20,"splits":splits,
       "warning":"Inspect data-quality issues and model_failures; no empirical results are verified until reviewed."}
     (out/"run_manifest.json").write_text(json.dumps(manifest,indent=2),encoding="utf-8")
     logging.info("Outputs written to %s",out)
