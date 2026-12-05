@@ -1,0 +1,71 @@
+name: Research pipeline verification
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: research-pipeline-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify-and-run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Run automated tests
+        run: python -m pytest -q
+      - name: Run five-company experiment
+        run: python research_pipeline.py --data-dir data/raw --output-dir outputs
+      - name: Validate generated experiment outputs
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          import pandas as pd
+          out = Path("outputs")
+          required = ["data_quality_report.json", "clean_ohlcv.csv",
+                      "engineered_features.csv", "predictions.csv",
+                      "metrics.csv", "run_manifest.json", "error_analysis.csv"]
+          missing = [name for name in required if not (out / name).is_file()]
+          if missing:
+              raise SystemExit(f"Missing outputs: {missing}")
+          metrics = pd.read_csv(out / "metrics.csv")
+          predictions = pd.read_csv(out / "predictions.csv")
+          if metrics.empty or predictions.empty:
+              raise SystemExit("Metrics or predictions are empty.")
+          expected = {(t, target) for t in ["AAPL","AMZN","GOOGL","MSFT","NVDA"]
+                      for target in ["volume","variance_proxy"]}
+          actual = set(zip(metrics.ticker, metrics.target))
+          if not expected.issubset(actual):
+              raise SystemExit(f"Missing ticker-target combinations: {expected-actual}")
+          manifest = json.loads((out / "run_manifest.json").read_text())
+          failures = {t: v.get("model_failures", []) for t,v in manifest["splits"].items()
+                      if v.get("model_failures")}
+          print("Metrics rows:", len(metrics))
+          print("Prediction rows:", len(predictions))
+          print("Model failures:", json.dumps(failures, indent=2))
+          if failures:
+              raise SystemExit("One or more forecasting models failed.")
+          PY
+      - name: Upload reproducible experiment outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: research-experiment-outputs
+          path: outputs/
+          retention-days: 30
