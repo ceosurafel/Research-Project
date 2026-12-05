@@ -1,7 +1,7 @@
 # Research Completion Checklist
 
 **Study:** A Comparative Evaluation of Statistical Time-Series and Machine-Learning Models for Forecasting Trading Volume and Daily Return Volatility: Evidence from Five U.S.-Listed Technology Companies (2016–2026).  
-**Advisor:** Dr. Wudneh  
+**Advisor:** Dr. Fekade  
 **Group:** Surafel Arega (1601636), Eyob Mulugeta (1601162), Abebech Asnake (1601465)
 
 This is the working record of academic and technical completion. A task is not complete merely because it is described in a report: its evidence must exist, be reproducible, and be reviewed by the group.
@@ -13,7 +13,7 @@ This is the working record of academic and technical completion. A task is not c
 - **Blocked** — requires a decision, source file, permission, or advisor input.
 - **Complete** — evidence is committed and the group has checked it.
 
-> Status update (2026-12-04): a first reproducible Python pipeline and unit-test suite are now committed. The five raw CSVs are present in raw/ (2,723 rows each; 13,615 total). Independent structural checks found zero missing values, duplicate/invalid dates, non-positive values, OHLC containment violations, or out-of-order rows. Fractional volume values occur in AAPL (2,664 rows), GOOGL (2,683), and MSFT (2,237) and require source-methodology review. End-to-end pipeline execution remains outstanding. Therefore generated empirical findings, metrics, and figures remain unverified.
+> Status update (2026-12-04): a first reproducible Python pipeline and unit-test suite are now committed. The five raw CSVs are present in data/raw/ (2,723 rows each; 13,615 total). Independent structural checks found zero missing values, duplicate/invalid dates, non-positive values, OHLC containment violations, or out-of-order rows. Fractional volume values occur in AAPL (2,664 rows), GOOGL (2,683), and MSFT (2,237) and require source-methodology review. End-to-end pipeline execution remains outstanding. Therefore generated empirical findings, metrics, and figures remain unverified.
 
 ## Stage 1 — Research foundation
 | Task | Status | Required evidence / acceptance criterion |
@@ -34,7 +34,7 @@ Documented scope: Stooq daily OHLCV for AAPL, AMZN, GOOGL, MSFT, NVDA; observed 
 
 | Task | Status | Required evidence / acceptance criterion |
 |---|---|---|
-| Preserve original source files | In progress | Five source CSVs committed under raw/; confirm source redistribution terms |
+| Preserve original source files | In progress | Five source CSVs committed under data/raw/; confirm source redistribution terms |
 | Record source URL, retrieval date, file hashes | In progress | Data provenance manifest |
 | Confirm redistribution permission | Blocked | Terms review; do not publish raw data without permission |
 | Validate ticker, schema, column types | Needs verification | Automated schema report |
@@ -143,7 +143,7 @@ For every model and ticker: fit on training only; tune on validation only; keep 
 | University formatting compliance | Not started | Department/faculty template checked |
 | Proofreading and consistency audit | Not started | Names, dates, symbols, units and equations consistent |
 
-## Immediate milestone for Dr. Wudneh
+## Immediate milestone for Dr. Fekade
 1. Approved problem, objectives, and research questions.
 2. Data provenance, company inventory, data dictionary, and fresh quality report.
 3. EDA figures with written interpretations.
