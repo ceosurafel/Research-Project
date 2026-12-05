@@ -149,7 +149,14 @@ def run_ticker(frame,ticker):
             for depth in (3,5,8,None):
                 m=RandomForestRegressor(n_estimators=250,max_depth=depth,min_samples_leaf=3,random_state=42,n_jobs=-1)
                 m.fit(xt.loc[kt],yt[kt.to_numpy()])
-                choices.append((mean_absolute_error(yv[kv.to_numpy()],m.predict(xv.loc[kv])),depth))
+                validation_prediction=m.predict(xv.loc[kv])
+                validation_actual=yv[kv.to_numpy()]
+                if target=="volume":
+                    # Select hyperparameters using the same original-volume
+                    # scale used for final reporting, not log-volume MAE.
+                    validation_prediction=np.maximum(np.expm1(validation_prediction),0)
+                    validation_actual=np.expm1(validation_actual)
+                choices.append((mean_absolute_error(validation_actual,validation_prediction),depth))
             depth=min(choices,key=lambda z:z[0])[1]
             xx=pd.concat([xt.loc[kt],xv.loc[kv]])
             yy=np.r_[yt[kt.to_numpy()],yv[kv.to_numpy()]]
