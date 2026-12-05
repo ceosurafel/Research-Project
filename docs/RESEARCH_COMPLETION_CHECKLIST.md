@@ -13,7 +13,7 @@ This is the working record of academic and technical completion. A task is not c
 - **Blocked** — requires a decision, source file, permission, or advisor input.
 - **Complete** — evidence is committed and the group has checked it.
 
-> Status update (2026-12-04): a first reproducible Python pipeline and unit-test suite are now committed. The five raw CSVs are present in data/raw/ (2,723 rows each; 13,615 total). Independent structural checks found zero missing values, duplicate/invalid dates, non-positive values, OHLC containment violations, or out-of-order rows. Fractional volume values occur in AAPL (2,664 rows), GOOGL (2,683), and MSFT (2,237) and require source-methodology review. End-to-end pipeline execution remains outstanding. Therefore generated empirical findings, metrics, and figures remain unverified.
+> Status update (2026-12-04): a first reproducible Python pipeline and unit-test suite are now committed. The five source CSVs are present in data/raw/ (2,723 rows each; 13,615 total). Independent structural checks found zero missing values, duplicate/invalid dates, non-positive values, OHLC containment violations, or out-of-order rows. Fractional volume values occur in AAPL (2,664 rows), GOOGL (2,683), and MSFT (2,237) and require source-methodology review. The first GitHub Actions execution passed unit tests and completed data preparation, EDA and forecasting, but the output-validation step identified a GARCH indexing error for all five companies. That error has been corrected. The corrected run is in progress; until it passes and its metrics and diagnostics are reviewed, model rankings and empirical findings remain unverified.
 
 ## Stage 1 — Research foundation
 | Task | Status | Required evidence / acceptance criterion |
