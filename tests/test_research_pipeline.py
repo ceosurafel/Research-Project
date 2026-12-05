@@ -20,10 +20,13 @@ def test_rolling_features_use_only_prior_observations():
     assert d.loc[5,"log_volume_mean5"]==pytest.approx(d.loc[:4,"log_volume"].mean())
 
 def test_split_is_ordered_70_15_15():
-    tr,va,te,b=chronological_split(sample())
+    d=engineer_features(sample())
+    tr,va,te,b=chronological_split(d)
     assert tr.target_date.max()<va.target_date.min()<te.target_date.min()
     assert d.target_date.notna().sum()==len(tr)+len(va)+len(te)
     assert (b["train_rows"],b["validation_rows"],b["test_rows"])==(83,18,18)
 
 def test_qlike_is_finite_and_protects_zero():
     assert np.isfinite(qlike([0,.02],[0,.01]))
+    assert qlike([.01,.02],[.01,.02])==pytest.approx(0.0)
+    assert qlike([.01,.02],[.02,.04])>0
