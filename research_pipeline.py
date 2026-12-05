@@ -200,7 +200,7 @@ def run_ticker(frame,ticker):
                         params=fit.params
                         mu=float(params["mu"]); omega=float(params["omega"])
                         alpha=float(params["alpha[1]"]); beta=float(params["beta[1]"])
-                        variance_state=float(fit.conditional_volatility.iloc[-1]**2)
+                        variance_state=float(np.asarray(fit.conditional_volatility)[-1]**2)
                     innovation=float(history[-1])-mu
                     next_variance=max(omega+alpha*innovation**2+beta*variance_state,1e-12)
                     forecasts.append(next_variance/10000)
