@@ -16,7 +16,7 @@
 
 ## 1. Purpose of this report
 
-This report summarises the work completed so far, the materials prepared for the study, and the work that remains. It is intended as a progress update for Dr. Wudneh. The research is still in progress; the results described below should not be read as final findings.
+This report summarises the work completed so far, the materials prepared for the study, and the work that remains. It is intended as a progress update for Dr. Fekade. The research is still in progress; the results described below should not be read as final findings.
 
 ## 2. Research direction
 
